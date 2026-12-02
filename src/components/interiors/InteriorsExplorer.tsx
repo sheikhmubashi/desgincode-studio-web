@@ -18,6 +18,28 @@ type InteriorsExplorerProps = {
  projects: InteriorsProject[];
 };
 
+function AdnanBadrConceptPlaceholder() {
+ return (
+  <div
+   role="img"
+   aria-label="Temporary concept illustration; original Adnan Badr Residence photos are pending"
+   className="relative col-span-2 aspect-[4/3] overflow-hidden bg-[#d6d2c9] sm:col-span-2"
+  >
+   <div className="absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-[#b8ac9b] to-[#887b6a]" />
+   <div className="absolute left-[12%] top-[12%] h-[55%] w-[52%] border-[7px] border-[#f4f0e8] bg-gradient-to-br from-[#dce4e0] to-[#9da9a3] shadow-inner">
+    <div className="absolute inset-y-0 left-1/2 w-[5px] -translate-x-1/2 bg-[#f4f0e8]" />
+    <div className="absolute inset-x-0 top-1/2 h-[5px] -translate-y-1/2 bg-[#f4f0e8]" />
+   </div>
+   <div className="absolute bottom-[18%] left-[13%] h-[14%] w-[45%] rounded-t-md bg-[#66584d] shadow-lg" />
+   <div className="absolute bottom-[10%] left-[19%] h-[9%] w-[3%] bg-[#51463e]" />
+   <div className="absolute bottom-[10%] left-[50%] h-[9%] w-[3%] bg-[#51463e]" />
+   <p className="absolute inset-x-0 bottom-0 bg-black/65 px-3 py-2 text-center text-xs text-white sm:text-sm">
+    Temporary concept visual · original project photos pending
+   </p>
+  </div>
+ );
+}
+
 const categories = {
  residential: "Houses & Apartments",
  corporate: "Corporate",
@@ -331,14 +353,14 @@ export default function InteriorsExplorer({ projects }: InteriorsExplorerProps) 
           const metadata = getProjectMetadata(project);
           return (
            <div className="mt-1 leading-tight text-[#2E2E2E]">
-            {metadata.location && (
-             <p className="body-text whitespace-pre-line leading-tight">
-              Location: {metadata.location}
-             </p>
-            )}
             {metadata.category && (
              <p className="body-text whitespace-pre-line leading-tight">
               Category: {metadata.category}
+             </p>
+            )}
+            {metadata.location && (
+             <p className="body-text whitespace-pre-line leading-tight">
+              Location: {metadata.location}
              </p>
             )}
            </div>
@@ -367,7 +389,13 @@ export default function InteriorsExplorer({ projects }: InteriorsExplorerProps) 
           ))}
          </div>
         ) : (
-         <p className="body-text text-[#2E2E2E]">Images coming soon.</p>
+         project.title?.trim().toLowerCase() === "ab interior" ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+           <AdnanBadrConceptPlaceholder />
+          </div>
+         ) : (
+          <p className="body-text text-[#2E2E2E]">Images coming soon.</p>
+         )
         )}
        </article>
       );

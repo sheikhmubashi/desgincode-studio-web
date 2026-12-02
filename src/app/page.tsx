@@ -98,10 +98,11 @@ export default function Home() {
       className="absolute left-1/2 -translate-x-1/2"
       style={{ top: "calc(50% + 132px)" }}
      >
-      <Link href="/navigation">
-       <button className="group w-[174px] h-[40px] md:text-lg cursor-pointer bg-white border-0 relative text-black overflow-hidden">
-        <span className="relative z-10">Enter</span>
-       </button>
+      <Link
+       href="/navigation"
+       className="flex h-[40px] w-[174px] cursor-pointer items-center justify-center overflow-hidden border-0 bg-[#363737] text-white md:text-lg"
+      >
+       <span className="relative z-10">Enter</span>
       </Link>
      </motion.div>
     )}
