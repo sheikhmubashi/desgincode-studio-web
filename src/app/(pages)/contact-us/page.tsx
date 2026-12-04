@@ -1,108 +1,75 @@
-import type { Metadata } from 'next'
-import { getContactPage } from '@/actions/getContactPage'
-import Image from 'next/image'
-import { urlFor } from '@/sanity/lib/image'
+import type { Metadata } from "next";
+import { MapPin } from "lucide-react";
+import { getContactPage } from "@/actions/getContactPage";
+import ContactForms from "@/components/contact/ContactForms";
 
 export const metadata: Metadata = {
-  title: 'Contact Us',
-  description: 'Get in touch with Design Code Studio.',
-}
+ title: "Contact Us",
+ description: "Get in touch with Design Code Studio in Clifton, Karachi.",
+};
 
 export default async function ContactUsPage() {
-  const data = await getContactPage()
+ const data = await getContactPage();
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-12 py-10">
+ return (
+  <div className="mx-auto max-w-7xl px-6 py-10 lg:px-12 lg:py-14">
+   <header className="mb-8">
+    <h1 className="heading-page mb-3 text-3xl lg:text-5xl">
+     {data.pageTitle}
+    </h1>
+    <p className="body-text max-w-2xl text-[#2E2E2E]">{data.intro}</p>
+   </header>
 
-      <section className="mb-6">
-        <h1 className="heading-page text-2xl lg:text-5xl mb-5">
-          {data?.pageTitle ?? 'Contact Us'}
-        </h1>
-        {data?.intro && (
-          <p className="body-text mb-10">{data.intro}</p>
-        )}
-      </section>
+   <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16">
+    <section aria-label="Studio contact details" className="space-y-6">
+     <address className="max-w-md whitespace-pre-line not-italic text-base leading-relaxed text-[#2E2E2E]">
+      {data.address}
+     </address>
 
-      {/* Banner Image - Now after the heading */}
-      {data?.bannerImage && (
-        <div className="relative w-full h-[200px] md:h-[400px] mb-10">
-          <Image
-            src={urlFor(data.bannerImage).url()}
-            alt={data.bannerImage.alt || 'Contact Us Banner'}
-            fill
-            className="object-cover"
-            priority
-          />
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-12">
-        {/* Contact Details */}
-        <div className="space-y-6">
-          {data?.address && (
-            <div>
-              <p className="body-text text-[16px] md:text-2xl font-body whitespace-pre-line text-[#2E2E2E]">
-                {data.address}
-              </p>
-            </div>
-          )}
-          {data?.email && (
-            <div>
-              <h3 className="heading-page text-[16px] leading-[24px] mb-1 uppercase tracking-wider text-gray-500">
-                Email
-              </h3>
-              <a
-                href={`mailto:${data.email}`}
-                className="body-text text-[16px] leading-[24px] hover:opacity-60 transition-opacity text-gray-700"
-              >
-                {data.email}
-              </a>
-            </div>
-          )}
-          {data?.phone && (
-            <div>
-              <h3 className="heading-page text-[16px] leading-[24px] mb-1 uppercase tracking-wider text-gray-500">
-                Phone
-              </h3>
-              <a
-                href={`tel:${data.phone}`}
-                className="body-text text-[16px] leading-[24px] hover:opacity-60 transition-opacity text-gray-700"
-              >
-                {data.phone}
-              </a>
-            </div>
-          )}
-        </div>
-
-        {/* Google Map - Exactly like screenshot */}
-        <div className="w-full">
-          {data?.mapEmbedUrl ? (
-            <iframe
-              src={data.mapEmbedUrl}
-              width="100%"
-              height="500"
-              style={{
-                border: 0,
-                width: '100%',
-                height: '500px',
-                filter: 'grayscale(100%)'
-              }}
-              allowFullScreen
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-            />
-          ) : (
-            <div className="w-full h-[300px] bg-gray-100 flex items-center justify-center">
-              <p className="text-gray-400 text-sm">Google Maps API</p>
-            </div>
-          )}
-
-          {/* Google Maps Attribution */}
-          <div className="text-xs text-gray-400 mt-1 text-right">
-            Google Maps API
-          </div>
-        </div>
+     <div className="relative aspect-[1/0.82] w-full max-w-md overflow-hidden bg-[#F3F3F3]">
+      <iframe
+       src={data.mapEmbedUrl}
+       title={`Map showing ${data.mapPinLabel} at ${data.address}`}
+       loading="lazy"
+       referrerPolicy="no-referrer-when-downgrade"
+       className="absolute inset-0 size-full border-0 grayscale"
+       allowFullScreen
+      />
+      <div
+       aria-hidden="true"
+       className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 bg-white/95 px-2 py-1 text-xs font-medium text-[#2E2E2E] shadow"
+      >
+       <MapPin size={14} strokeWidth={2} />
+       {data.mapPinLabel}
       </div>
-    </div>
-  )
+     </div>
+     <a
+      href={data.mapLinkUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-block text-sm underline underline-offset-4 hover:opacity-70"
+     >
+      Open map
+     </a>
+
+     <div className="space-y-1 text-sm text-[#2E2E2E]">
+      <a
+       href={`mailto:${data.email}`}
+       className="block w-fit hover:opacity-60"
+      >
+       {data.email}
+      </a>
+      <a
+       href={`tel:${data.phone.replace(/[^\d+]/g, "")}`}
+       className="block w-fit hover:opacity-60"
+      >
+       {data.phone}
+      </a>
+     </div>
+    </section>
+
+    <ContactForms content={data} />
+   </div>
+  </div>
+ );
 }

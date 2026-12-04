@@ -20,7 +20,7 @@ export default function MainHeader() {
  const navItems = FALLBACK_NAV;
 
  return (
-  <header className="w-full bg-white">
+  <header className="relative w-full bg-white">
    <div className="max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between h-16 lg:h-[150px] gap-10">
     {/* Logo */}
     <Link href="/navigation" className="shrink-0">
@@ -35,53 +35,40 @@ export default function MainHeader() {
      />
     </Link>
 
-    {/* Desktop Navigation */}
-    <nav className="hidden lg:flex items-center gap-8">
-     {navItems.map((item) => (
-      <Link
-       key={item.href}
-       href={item.href}
-       className="nav-link cursor-pointer transition-colors duration-150 hover:text-[#C3D6D4]"
-      >
-       {item.label}
-      </Link>
-     ))}
-    </nav>
-
     {/* Mobile Menu Button */}
     <button
      className="lg:hidden p-2"
      onClick={() => setIsMenuOpen(!isMenuOpen)}
-     aria-label="Toggle menu"
+     aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+     aria-expanded={isMenuOpen}
+     aria-controls="primary-navigation"
     >
      {isMenuOpen ? <X size={24} /> : <Menu size={24} />}
     </button>
-   </div>
 
-   {/* Mobile Navigation */}
-   <nav
-    className={`lg:hidden border-t border-gray-200 absolute w-full left-0 bg-white z-50 transition-all duration-300 ease-in-out overflow-hidden ${
+    <nav
+     id="primary-navigation"
+     aria-label="Primary navigation"
+     className={`absolute left-0 top-full z-50 w-full overflow-hidden border-t border-gray-200 bg-white transition-all duration-300 ease-in-out lg:static lg:z-auto lg:max-h-none lg:w-auto lg:overflow-visible lg:border-0 lg:bg-transparent lg:opacity-100 lg:visible ${
      isMenuOpen
-      ? "max-h-dvh opacity-100 min-h-dvh"
-      : "max-h-0 opacity-0 min-h-0"
-    }`}
-   >
-    <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col space-y-0.5">
-     {navItems.map((item) => (
-      <Link
-       key={item.href}
-       href={item.href}
-       className={`nav-link transition-all duration-300 hover:opacity-50 block leading-none ${
-        isMenuOpen ? "translate-y-0 opacity-100" : "-translate-y-4 opacity-0"
-       }`}
-       style={{ transitionDelay: isMenuOpen ? "100ms" : "0ms" }}
-       onClick={() => setIsMenuOpen(false)}
-      >
-       {item.label}
-      </Link>
-     ))}
+      ? "visible max-h-dvh opacity-100"
+      : "invisible max-h-0 opacity-0"
+     }`}
+    >
+     <div className="mx-auto flex max-w-7xl flex-col space-y-5 px-6 py-6 lg:flex-row lg:items-center lg:space-y-0 lg:space-x-8 lg:px-0 lg:py-0">
+      {navItems.map((item) => (
+       <Link
+        key={item.href}
+        href={item.href}
+        className="nav-link block leading-none transition-colors duration-150 hover:text-[#C3D6D4] lg:whitespace-nowrap"
+        onClick={() => setIsMenuOpen(false)}
+       >
+        {item.label}
+       </Link>
+      ))}
+     </div>
+    </nav>
     </div>
-   </nav>
   </header>
  );
 }
