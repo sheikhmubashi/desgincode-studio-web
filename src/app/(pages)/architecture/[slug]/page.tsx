@@ -40,6 +40,12 @@ export default async function ProjectPage({
   notFound();
  }
 
+ const showOverviewImages = ![
+  "residences",
+  "buildings",
+  "mixed-use-developmetent",
+ ].includes(project.slug);
+
  return (
   <div className="max-w-7xl mx-auto px-4 lg:px-12 py-10 pb-20 pt-10 relative">
    {/* Breadcrumb - ARCHITECTURE > RESIDENCES */}
@@ -69,19 +75,25 @@ export default async function ProjectPage({
     </div>
    )}
 
-   {/* Images and named sub-sections, sharing one lightbox */}
+   {/* Residence overview images stay hidden until client sketches are provided. */}
    <ArchitectureGallery
     groups={
      [
-      {
-       key: project.slug || "main",
-       title: project.title,
-       images: project.images,
-      },
+      ...(showOverviewImages
+       ? [
+          {
+           key: project.slug || "main",
+           title: project.title,
+           images: project.images,
+          },
+         ]
+       : []),
       ...(project.sections ?? []).map((section, index) => ({
        key: section.title || `section-${index}`,
        title: section.title || `Section ${index + 1}`,
        description: section.description,
+       category: section.category,
+       location: section.location,
        images: section.images,
        showTitle: true,
       })),

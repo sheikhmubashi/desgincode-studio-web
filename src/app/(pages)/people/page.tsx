@@ -20,7 +20,7 @@ export default async function PeoplePage() {
       {data.team.map((member, i) => (
        <div
         key={i}
-        className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-12 lg:gap-16 items-start"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-12 lg:gap-16 items-start lg:items-stretch"
        >
         {/* Text Content - Left Side */}
         <div className="flex flex-col w-full">
@@ -52,13 +52,13 @@ export default async function PeoplePage() {
 
         {/* Image - Right Side */}
         {member.image?.asset?.url && (
-         <div className="order-1 lg:order-2 flex justify-end">
-          <div className="relative w-full max-w-[372px] lg:max-w-[600px] aspect-[4/3]">
+         <div className="order-1 lg:order-2 flex justify-end lg:h-full">
+          <div className="relative w-full max-w-[372px] lg:max-w-[600px] aspect-[4/3] lg:h-full lg:aspect-auto">
            <Image
             src={urlFor(member.image).url()}
             alt={member.image.alt ?? member.name ?? ""}
             fill
-            className="object-cover"
+            className="object-cover object-top"
             sizes="(max-width: 768px) 372px, (max-width: 1024px) 450px, 600px"
             priority={i === 0}
            />

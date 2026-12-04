@@ -1,4 +1,14 @@
 import type { StructureResolver } from "sanity/structure";
+import {
+ Armchair,
+ Building2,
+ Info,
+ LayoutDashboard,
+ Mail,
+ PanelBottom,
+ Settings,
+ Users,
+} from "lucide-react";
 
 // Singleton document types (only one document allowed)
 const SINGLETONS = [
@@ -15,51 +25,71 @@ export const structure: StructureResolver = (S) =>
  S.list()
   .title("Content")
   .items([
-   // ── Singletons ──
    S.listItem()
-    .title("Navigation")
-    .id("navigation")
-    .child(S.document().schemaType("navigation").documentId("navigation")),
-
-   S.listItem()
-    .title("Footer")
-    .id("footer")
-    .child(S.document().schemaType("footer").documentId("footer")),
-
-   S.divider(),
-
-   S.listItem()
-    .title("About Us Page")
-    .id("aboutPage")
-    .child(S.document().schemaType("aboutPage").documentId("aboutPage")),
-
-   S.listItem()
-    .title("Architecture Page")
-    .id("architecturePage")
+    .title("Pages")
+    .icon(LayoutDashboard)
+    .id("pages")
     .child(
-     S.document().schemaType("architecturePage").documentId("architecturePage"),
+     S.list()
+      .title("Pages")
+      .items([
+       S.listItem()
+        .title("About Us")
+        .icon(Info)
+        .id("aboutPage")
+        .child(S.document().schemaType("aboutPage").documentId("aboutPage")),
+
+       S.listItem()
+        .title("Architecture")
+        .icon(Building2)
+        .id("architecturePage")
+        .child(
+         S.document()
+          .schemaType("architecturePage")
+          .documentId("architecturePage"),
+        ),
+
+       S.listItem()
+        .title("Interiors")
+        .icon(Armchair)
+        .id("interiorsPage")
+        .child(
+         S.document().schemaType("interiorsPage").documentId("interiorsPage"),
+        ),
+
+       S.listItem()
+        .title("People")
+        .icon(Users)
+        .id("peoplePage")
+        .child(S.document().schemaType("peoplePage").documentId("peoplePage")),
+
+       S.listItem()
+        .title("Contact Us")
+        .icon(Mail)
+        .id("contactPage")
+        .child(S.document().schemaType("contactPage").documentId("contactPage")),
+      ]),
     ),
 
    S.listItem()
-    .title("Interiors Page")
-    .id("interiorsPage")
+    .title("Site Settings")
+    .icon(Settings)
+    .id("siteSettings")
     .child(
-     S.document().schemaType("interiorsPage").documentId("interiorsPage"),
+     S.list()
+      .title("Site Settings")
+      .items([
+       S.listItem()
+        .title("Footer")
+        .icon(PanelBottom)
+        .id("footer")
+        .child(S.document().schemaType("footer").documentId("footer")),
+      ]),
     ),
-
-   S.listItem()
-    .title("People Page")
-    .id("peoplePage")
-    .child(S.document().schemaType("peoplePage").documentId("peoplePage")),
-
-   S.listItem()
-    .title("Contact Us Page")
-    .id("contactPage")
-    .child(S.document().schemaType("contactPage").documentId("contactPage")),
 
    S.divider(),
 
-   // ── Multi-document ──
+   // Navigation remains in the schema and dataset but is hidden until the site uses it.
    ...S.documentTypeListItems().filter(
     (item) => item.getId() && !SINGLETONS.includes(item.getId()!),
    ),

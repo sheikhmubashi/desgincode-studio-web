@@ -1,9 +1,11 @@
 import { defineField, defineType } from "sanity";
+import { Newspaper } from "lucide-react";
 
 export const newsPost = defineType({
  name: "newsPost",
- title: "News Post",
+ title: "News & Updates",
  type: "document",
+ icon: Newspaper,
  fields: [
   defineField({
    name: "title",
@@ -16,10 +18,21 @@ export const newsPost = defineType({
    title: "Content",
    type: "text",
    rows: 5,
-   description: "The main text of the news article",
+   description: "The main text shown below the news heading.",
   }),
  ],
  preview: {
-  select: { title: "title" },
+  select: { title: "title", content: "content" },
+  prepare({ title, content }) {
+   const excerpt = content?.trim();
+   return {
+    title: title || "Untitled news post",
+    subtitle: excerpt
+     ? excerpt.length > 100
+       ? `${excerpt.slice(0, 97)}...`
+       : excerpt
+     : "Add article text",
+   };
+  },
  },
 });

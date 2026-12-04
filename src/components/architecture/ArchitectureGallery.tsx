@@ -16,6 +16,8 @@ export type ArchitectureGalleryGroup = {
  key: string;
  title: string;
  description?: string | null;
+ category?: string | null;
+ location?: string | null;
  images: GalleryImage[] | null;
  showTitle?: boolean;
 };
@@ -56,6 +58,20 @@ export default function ArchitectureGallery({
       <h2 className="heading-page text-3xl text-black md:text-5xl [text-transform:none]">
        {group.title}
       </h2>
+     )}
+     {(group.category || group.location) && (
+      <div className="mt-1 leading-tight text-[#2E2E2E]">
+       {group.category && (
+        <p className="font-body md:text-2xl text-lg sm:text-xl leading-tight">
+         Category: {group.category}
+        </p>
+       )}
+       {group.location && (
+        <p className="font-body md:text-2xl text-lg sm:text-xl leading-tight">
+         Location: {group.location}
+        </p>
+       )}
+      </div>
      )}
      {group.description && (
       <p className="font-body mt-4 w-full text-lg text-[#2E2E2E] sm:text-xl md:text-2xl">

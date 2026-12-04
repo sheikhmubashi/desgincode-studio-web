@@ -23,6 +23,8 @@ const ARCHITECTURE_PAGE_QUERY = defineQuery(`
       sections[] {
         title,
         description,
+        category,
+        location,
         images[] {
           asset,
           alt,
@@ -53,6 +55,8 @@ const PROJECT_BY_SLUG_QUERY = defineQuery(`
       sections[] {
         title,
         description,
+        category,
+        location,
         images[] {
           asset,
           alt,
@@ -67,6 +71,8 @@ const PROJECT_BY_SLUG_QUERY = defineQuery(`
 export type ProjectSection = {
  title: string | null;
  description: string | null;
+ category: string | null;
+ location: string | null;
  images: {
   asset: SanityImageSource;
   alt?: string;

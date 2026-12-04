@@ -10,12 +10,14 @@ export const peoplePage = defineType({
    title: "Page Title",
    type: "string",
    initialValue: "People",
+   hidden: true,
   }),
   defineField({
    name: "intro",
    title: "Intro Text",
    type: "text",
    rows: 3,
+   hidden: true,
   }),
   defineField({
    name: "team",
@@ -71,8 +73,6 @@ export const peoplePage = defineType({
   }),
  ],
  preview: {
-  select: {
-   title: "pageTitle",
-  },
+  prepare: () => ({ title: "People" }),
  },
 });
