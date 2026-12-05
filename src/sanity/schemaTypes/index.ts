@@ -7,6 +7,9 @@ import { peoplePage } from "./peoplePage";
 import { contactPage } from "./contactPage";
 import { newsPost } from "./newsPost";
 import { interiorsPage } from "./interiorsPage";
+import { projectInquiry } from "./projectInquiry";
+import { vendorApplication } from "./vendorApplication";
+import { consultationPayment } from "./consultationPayment";
 
 export const schema: { types: SchemaTypeDefinition[] } = {
  types: [
@@ -18,6 +21,9 @@ export const schema: { types: SchemaTypeDefinition[] } = {
   interiorsPage,
   peoplePage,
   contactPage,
+  projectInquiry,
+  vendorApplication,
+  consultationPayment,
   // Multi-document
   newsPost,
  ],

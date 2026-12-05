@@ -3,10 +3,26 @@ import { ContactRound } from "lucide-react";
 
 const serviceOptions = [
  "Architecture",
- "Interiors",
+ "Interior Design",
  "Design Consultancy",
  "Project Management",
  "Turnkey Construction",
+];
+
+const timelineOptions = [
+ "Within 1–3 months",
+ "3–6 months",
+ "6–12 months",
+ "More than 12 months",
+ "Not sure yet",
+];
+
+const budgetOptions = [
+ "Under PKR 5 million",
+ "PKR 5–10 million",
+ "PKR 10–25 million",
+ "Over PKR 25 million",
+ "Prefer to discuss",
 ];
 
 const vendorCategoryOptions = [
@@ -130,9 +146,33 @@ export const contactPage = defineType({
     }),
     defineField({
      name: "description",
-     title: "Fee and Session Details",
-     type: "string",
-     initialValue: "PKR 15,000 • 45 MIN STUDIO / ONLINE SESSION",
+     title: "Session Details",
+     type: "text",
+     rows: 4,
+     initialValue:
+      "A focused 45-minute session, in person at our DHA Phase 8 studio or online, to review your site, spatial brief, budget range, and project feasibility.",
+    }),
+    defineField({
+     name: "feeAmount",
+     title: "Fee (PKR)",
+     type: "number",
+     initialValue: 15000,
+     validation: (rule) => rule.required().integer().min(1),
+    }),
+    defineField({
+     name: "durationMinutes",
+     title: "Session Duration (minutes)",
+     type: "number",
+     initialValue: 45,
+     validation: (rule) => rule.required().integer().min(1),
+    }),
+    defineField({
+     name: "creditTerms",
+     title: "Fee Credit Terms",
+     type: "text",
+     rows: 2,
+     initialValue:
+      "The consultation fee will be credited toward your design fee if you proceed with a full commission.",
     }),
     defineField({
      name: "ctaLabel",
@@ -144,7 +184,9 @@ export const contactPage = defineType({
      name: "bookingUrl",
      title: "Booking URL",
      type: "url",
-     description: "Optional booking link; falls back to the studio email.",
+     initialValue:
+      "https://cal.com/hammad-shaikh-9xkzaa/initial-design-consultation",
+     description: "Cal.com booking link for the initial design consultation.",
     }),
    ],
   }),
@@ -157,8 +199,11 @@ export const contactPage = defineType({
     defineField({ name: "heading", title: "Form Heading", type: "string", initialValue: "Project Inquiry" }),
     defineField({ name: "fullNameLabel", title: "Full Name Label", type: "string", initialValue: "Full Name" }),
     defineField({ name: "phoneLabel", title: "Phone Label", type: "string", initialValue: "WhatsApp / Phone Number" }),
+    defineField({ name: "emailLabel", title: "Email Label", type: "string", initialValue: "Email Address" }),
     defineField({ name: "serviceLabel", title: "Service Label", type: "string", initialValue: "Service" }),
     defineField({ name: "locationLabel", title: "Plot Size / Location Label", type: "string", initialValue: "Plot Size / Location" }),
+    defineField({ name: "timelineLabel", title: "Timeline Label", type: "string", initialValue: "Estimated Timeline (optional)" }),
+    defineField({ name: "budgetLabel", title: "Budget Label", type: "string", initialValue: "Budget Range (optional)" }),
     defineField({ name: "briefLabel", title: "Brief Label", type: "string", initialValue: "Brief Description" }),
     defineField({ name: "uploadLabel", title: "File Upload Label", type: "string", initialValue: "Upload File (PDF or JPEG, max 10MB)" }),
     defineField({ name: "submitLabel", title: "Submit Button Label", type: "string", initialValue: "SUBMIT INQUIRY" }),
@@ -169,6 +214,20 @@ export const contactPage = defineType({
      of: [{ type: "string" }],
      initialValue: serviceOptions,
     }),
+    defineField({
+     name: "timelineOptions",
+     title: "Timeline Options",
+     type: "array",
+     of: [{ type: "string" }],
+     initialValue: timelineOptions,
+    }),
+    defineField({
+     name: "budgetOptions",
+     title: "Budget Options",
+     type: "array",
+     of: [{ type: "string" }],
+     initialValue: budgetOptions,
+    }),
    ],
   }),
   defineField({
@@ -177,7 +236,15 @@ export const contactPage = defineType({
    type: "object",
    group: "forms",
    fields: [
-    defineField({ name: "heading", title: "Form Heading", type: "string", initialValue: "Vendor Pre-Qualification" }),
+    defineField({ name: "heading", title: "Form Heading", type: "string", initialValue: "Collaborate With Design Code Studio" }),
+    defineField({
+     name: "description",
+     title: "Intro Copy",
+     type: "text",
+     rows: 3,
+     initialValue:
+      "We welcome material suppliers, MEP consultants, and specialist contractors to share their profiles for upcoming projects.",
+    }),
     defineField({ name: "companyNameLabel", title: "Company Name Label", type: "string", initialValue: "Company Name" }),
     defineField({ name: "contactPersonLabel", title: "Contact Person Label", type: "string", initialValue: "Contact Person" }),
     defineField({ name: "phoneLabel", title: "Phone Label", type: "string", initialValue: "Phone / WhatsApp" }),
@@ -202,10 +269,29 @@ export const contactPage = defineType({
    group: "messages",
    fields: [
     defineField({
+     name: "projectSuccess",
+     title: "Project Success",
+     type: "string",
+     initialValue: "Your inquiry has been sent. We will be in touch soon.",
+    }),
+    defineField({
+     name: "vendorSuccess",
+     title: "Vendor Success",
+     type: "string",
+     initialValue: "Your vendor profile has been sent. Thank you.",
+    }),
+    defineField({
      name: "validationError",
      title: "Validation Error",
      type: "string",
      initialValue: "Please review the highlighted fields and try again.",
+    }),
+    defineField({
+     name: "submissionError",
+     title: "Submission Error",
+     type: "string",
+     initialValue:
+      "We could not submit your form. Please try again or contact the studio directly.",
     }),
    ],
   }),

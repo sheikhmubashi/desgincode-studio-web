@@ -2,6 +2,8 @@ import type { StructureResolver } from "sanity/structure";
 import {
  Armchair,
  Building2,
+ ClipboardList,
+ CreditCard,
  Info,
  LayoutDashboard,
  Mail,
@@ -19,6 +21,9 @@ const SINGLETONS = [
  "interiorsPage",
  "peoplePage",
  "contactPage",
+ "projectInquiry",
+ "vendorApplication",
+ "consultationPayment",
 ];
 
 export const structure: StructureResolver = (S) =>
@@ -88,6 +93,35 @@ export const structure: StructureResolver = (S) =>
     ),
 
    S.divider(),
+
+   S.listItem()
+    .title("Inquiries & Consultations")
+    .icon(ClipboardList)
+    .id("inquiries")
+    .child(
+     S.list()
+      .title("Inquiries & Consultations")
+      .items([
+       S.listItem()
+        .title("Project Inquiries")
+        .child(
+         S.documentTypeList("projectInquiry").title("Project Inquiries"),
+        ),
+       S.listItem()
+        .title("Vendor Applications")
+        .child(
+         S.documentTypeList("vendorApplication").title("Vendor Applications"),
+        ),
+       S.listItem()
+        .title("Consultation Bookings")
+        .icon(CreditCard)
+        .child(
+         S.documentTypeList("consultationPayment").title(
+          "Consultation Bookings",
+         ),
+        ),
+      ]),
+    ),
 
    // Navigation remains in the schema and dataset but is hidden until the site uses it.
    ...S.documentTypeListItems().filter(

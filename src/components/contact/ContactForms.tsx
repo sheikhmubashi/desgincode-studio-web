@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { ContactPageContent } from "@/actions/getContactPage";
 import ContactField from "@/components/contact/ContactField";
+import ConsultationBooking from "@/components/contact/ConsultationBooking";
 import {
  createProjectInquirySchema,
  createVendorInquirySchema,
@@ -18,7 +19,7 @@ type ContactFormsProps = {
 
 type Feedback = {
  message: string;
- tone: "info" | "error";
+ tone: "success" | "error";
 };
 
 function FeedbackMessage({ feedback }: { feedback: Feedback | null }) {
@@ -39,29 +40,58 @@ function FeedbackMessage({ feedback }: { feedback: Feedback | null }) {
  );
 }
 
+type SubmissionResult = {
+ success: boolean;
+ message: string;
+};
+
+async function postInquiry(formData: FormData): Promise<SubmissionResult> {
+ const response = await fetch("/api/contact", {
+  method: "POST",
+  body: formData,
+ });
+ const body: unknown = await response.json();
+
+ if (
+  typeof body !== "object" ||
+  body === null ||
+  !("success" in body) ||
+  typeof body.success !== "boolean" ||
+  !("message" in body) ||
+  typeof body.message !== "string"
+ ) {
+  throw new Error("The server returned an invalid response. Please try again.");
+ }
+
+ return { success: response.ok && body.success, message: body.message };
+}
+
 export default function ContactForms({ content }: ContactFormsProps) {
  const [activeTab, setActiveTab] = useState<"project" | "vendor">("project");
  const [projectFeedback, setProjectFeedback] = useState<Feedback | null>(null);
  const [vendorFeedback, setVendorFeedback] = useState<Feedback | null>(null);
 
  const projectForm = useForm<ProjectInquiryValues>({
-  resolver: zodResolver(
-   createProjectInquirySchema(content.projectForm.serviceOptions),
-  ),
   defaultValues: {
    fullName: "",
    phone: "",
+   email: "",
    service: "",
    location: "",
+   timeline: "",
+   budget: "",
    brief: "",
+   website: "",
   },
+  resolver: zodResolver(createProjectInquirySchema({
+   serviceOptions: content.projectForm.serviceOptions,
+   timelineOptions: content.projectForm.timelineOptions,
+   budgetOptions: content.projectForm.budgetOptions,
+  })),
   mode: "onBlur",
  });
 
  const vendorForm = useForm<VendorInquiryValues>({
-  resolver: zodResolver(
-   createVendorInquirySchema(content.vendorForm.categoryOptions),
-  ),
   defaultValues: {
    companyName: "",
    contactPerson: "",
@@ -69,9 +99,83 @@ export default function ContactForms({ content }: ContactFormsProps) {
    email: "",
    category: "",
    completedProjects: "",
+   website: "",
   },
+  resolver: zodResolver(
+   createVendorInquirySchema(content.vendorForm.categoryOptions),
+  ),
   mode: "onBlur",
  });
+
+ const submitProjectInquiry = async (values: ProjectInquiryValues) => {
+  setProjectFeedback(null);
+  const formData = new FormData();
+  formData.set("formType", "project");
+  formData.set("fullName", values.fullName);
+  formData.set("phone", values.phone);
+  formData.set("email", values.email);
+  formData.set("service", values.service);
+  formData.set("location", values.location);
+  formData.set("timeline", values.timeline);
+  formData.set("budget", values.budget);
+  formData.set("brief", values.brief);
+  formData.set("website", values.website || "");
+  const upload = values.upload?.item(0);
+  if (upload) formData.set("upload", upload);
+
+  try {
+   const result = await postInquiry(formData);
+   if (!result.success) {
+    setProjectFeedback({ message: result.message, tone: "error" });
+    return;
+   }
+   setProjectFeedback({
+    message: result.message || content.messages.projectSuccess,
+    tone: "success",
+   });
+   projectForm.reset();
+  } catch (error) {
+   setProjectFeedback({
+    message:
+     error instanceof Error ? error.message : content.messages.submissionError,
+    tone: "error",
+   });
+  }
+ };
+
+ const submitVendorInquiry = async (values: VendorInquiryValues) => {
+  setVendorFeedback(null);
+  const formData = new FormData();
+  formData.set("formType", "vendor");
+  formData.set("companyName", values.companyName);
+  formData.set("contactPerson", values.contactPerson);
+  formData.set("phone", values.phone);
+  formData.set("email", values.email);
+  formData.set("category", values.category);
+  formData.set("completedProjects", values.completedProjects);
+  formData.set("website", values.website || "");
+  const upload = values.upload?.item(0);
+  if (upload) formData.set("upload", upload);
+
+  try {
+   const result = await postInquiry(formData);
+   if (!result.success) {
+    setVendorFeedback({ message: result.message, tone: "error" });
+    return;
+   }
+   setVendorFeedback({
+    message: result.message || content.messages.vendorSuccess,
+    tone: "success",
+   });
+   vendorForm.reset();
+  } catch (error) {
+   setVendorFeedback({
+    message:
+     error instanceof Error ? error.message : content.messages.submissionError,
+    tone: "error",
+   });
+  }
+ };
 
  const projectTabId = "contact-project-tab";
  const vendorTabId = "contact-vendor-tab";
@@ -123,34 +227,12 @@ export default function ContactForms({ content }: ContactFormsProps) {
     hidden={activeTab !== "project"}
     className="space-y-5"
    >
-    <aside className="rounded border border-[#2E2E2E]/25 p-4 sm:p-5">
-     <h2 className="text-center text-lg font-semibold tracking-wide text-[#2E2E2E]">
-      {content.consultation.heading}
-     </h2>
-     <p className="mt-2 text-center text-base text-[#2E2E2E]">
-      {content.consultation.description}
-     </p>
-     <button
-      type="button"
-      disabled
-      title="Booking setup will be added later"
-      className="mt-3 flex min-h-11 w-full items-center justify-center bg-black px-4 py-2 text-center text-base font-medium tracking-wide text-white opacity-70"
-     >
-      {content.consultation.ctaLabel}
-     </button>
-     <p className="mt-2 text-center text-sm text-[#666]">
-      Booking and payment setup will be added later.
-     </p>
-    </aside>
+    <ConsultationBooking content={content.consultation} />
 
     <form
      noValidate
      onSubmit={projectForm.handleSubmit(
-      () =>
-       setProjectFeedback({
-        message: "Fields are valid. Submissions are not enabled yet.",
-        tone: "info",
-       }),
+      submitProjectInquiry,
       () =>
        setProjectFeedback({
         message: content.messages.validationError,
@@ -163,6 +245,10 @@ export default function ContactForms({ content }: ContactFormsProps) {
      <h2 id="project-inquiry-heading" className="sr-only">
       {content.projectForm.heading}
      </h2>
+     <label aria-hidden="true" className="absolute -left-[10000px] size-px overflow-hidden">
+      Leave this field empty
+      <input type="text" tabIndex={-1} autoComplete="off" {...projectForm.register("website")} />
+     </label>
      <ContactField
       control={projectForm.control}
       trigger={projectForm.trigger}
@@ -182,6 +268,14 @@ export default function ContactForms({ content }: ContactFormsProps) {
      <ContactField
       control={projectForm.control}
       trigger={projectForm.trigger}
+      name="email"
+      kind="email"
+      label={content.projectForm.emailLabel}
+      autoComplete="email"
+     />
+     <ContactField
+      control={projectForm.control}
+      trigger={projectForm.trigger}
       name="service"
       kind="select"
       label={content.projectForm.serviceLabel}
@@ -193,7 +287,25 @@ export default function ContactForms({ content }: ContactFormsProps) {
       name="location"
       kind="text"
       label={content.projectForm.locationLabel}
-      placeholder="e.g., 500 sq. yd., DHA"
+      placeholder="e.g., DHA Phase 8, 500 sq. yd. residential"
+     />
+     <ContactField
+      control={projectForm.control}
+      trigger={projectForm.trigger}
+      name="timeline"
+      kind="select"
+      label={content.projectForm.timelineLabel}
+      options={content.projectForm.timelineOptions}
+      required={false}
+     />
+     <ContactField
+      control={projectForm.control}
+      trigger={projectForm.trigger}
+      name="budget"
+      kind="select"
+      label={content.projectForm.budgetLabel}
+      options={content.projectForm.budgetOptions}
+      required={false}
      />
      <ContactField
       control={projectForm.control}
@@ -201,7 +313,7 @@ export default function ContactForms({ content }: ContactFormsProps) {
       name="brief"
       kind="textarea"
       label={content.projectForm.briefLabel}
-      description="Include your spatial brief, budget, or early ideas."
+      description="Include your project brief, budget context, and key ideas."
      />
      <ContactField
       control={projectForm.control}
@@ -236,14 +348,13 @@ export default function ContactForms({ content }: ContactFormsProps) {
     >
      {content.vendorForm.heading}
     </h2>
+    <p className="text-base leading-6 text-[#2E2E2E]">
+     {content.vendorForm.description}
+    </p>
     <form
      noValidate
      onSubmit={vendorForm.handleSubmit(
-      () =>
-       setVendorFeedback({
-        message: "Fields are valid. Submissions are not enabled yet.",
-        tone: "info",
-       }),
+      submitVendorInquiry,
       () =>
        setVendorFeedback({
         message: content.messages.validationError,
@@ -253,6 +364,10 @@ export default function ContactForms({ content }: ContactFormsProps) {
      className="space-y-4"
      aria-labelledby={`${vendorTabId} vendor-inquiry-heading`}
     >
+     <label aria-hidden="true" className="absolute -left-[10000px] size-px overflow-hidden">
+      Leave this field empty
+      <input type="text" tabIndex={-1} autoComplete="off" {...vendorForm.register("website")} />
+     </label>
      <ContactField
       control={vendorForm.control}
       trigger={vendorForm.trigger}

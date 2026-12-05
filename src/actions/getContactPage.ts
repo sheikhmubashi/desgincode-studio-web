@@ -16,6 +16,9 @@ const CONTACT_PAGE_QUERY = defineQuery(`
     consultation {
       heading,
       description,
+      feeAmount,
+      durationMinutes,
+      creditTerms,
       ctaLabel,
       bookingUrl
     },
@@ -23,15 +26,21 @@ const CONTACT_PAGE_QUERY = defineQuery(`
       heading,
       fullNameLabel,
       phoneLabel,
+      emailLabel,
       serviceLabel,
       locationLabel,
+      timelineLabel,
+      budgetLabel,
       briefLabel,
       uploadLabel,
       submitLabel,
-      serviceOptions
+      serviceOptions,
+      timelineOptions,
+      budgetOptions
     },
     vendorForm {
       heading,
+      description,
       companyNameLabel,
       contactPersonLabel,
       phoneLabel,
@@ -43,7 +52,10 @@ const CONTACT_PAGE_QUERY = defineQuery(`
       categoryOptions
     },
     messages {
+      projectSuccess,
+      vendorSuccess,
       validationError,
+      submissionError
     }
   }
 `);
@@ -62,6 +74,9 @@ type ContactPageRecord = {
  consultation?: {
   heading?: string | null;
   description?: string | null;
+  feeAmount?: number | null;
+  durationMinutes?: number | null;
+  creditTerms?: string | null;
   ctaLabel?: string | null;
   bookingUrl?: string | null;
  } | null;
@@ -69,15 +84,21 @@ type ContactPageRecord = {
   heading?: string | null;
   fullNameLabel?: string | null;
   phoneLabel?: string | null;
+  emailLabel?: string | null;
   serviceLabel?: string | null;
   locationLabel?: string | null;
+  timelineLabel?: string | null;
+  budgetLabel?: string | null;
   briefLabel?: string | null;
   uploadLabel?: string | null;
   submitLabel?: string | null;
   serviceOptions?: string[] | null;
+  timelineOptions?: string[] | null;
+  budgetOptions?: string[] | null;
  } | null;
  vendorForm?: {
   heading?: string | null;
+  description?: string | null;
   companyNameLabel?: string | null;
   contactPersonLabel?: string | null;
   phoneLabel?: string | null;
@@ -89,7 +110,10 @@ type ContactPageRecord = {
   categoryOptions?: string[] | null;
  } | null;
  messages?: {
+  projectSuccess?: string | null;
+  vendorSuccess?: string | null;
   validationError?: string | null;
+  submissionError?: string | null;
  } | null;
 } | null;
 
@@ -107,6 +131,9 @@ export type ContactPageContent = {
  consultation: {
   heading: string;
   description: string;
+  feeAmount: number;
+  durationMinutes: number;
+  creditTerms: string;
   ctaLabel: string;
   bookingUrl: string | null;
  };
@@ -114,15 +141,21 @@ export type ContactPageContent = {
   heading: string;
   fullNameLabel: string;
   phoneLabel: string;
+  emailLabel: string;
   serviceLabel: string;
   locationLabel: string;
+  timelineLabel: string;
+  budgetLabel: string;
   briefLabel: string;
   uploadLabel: string;
   submitLabel: string;
   serviceOptions: string[];
+  timelineOptions: string[];
+  budgetOptions: string[];
  };
  vendorForm: {
   heading: string;
+  description: string;
   companyNameLabel: string;
   contactPersonLabel: string;
   phoneLabel: string;
@@ -134,7 +167,10 @@ export type ContactPageContent = {
   categoryOptions: string[];
  };
  messages: {
+  projectSuccess: string;
+  vendorSuccess: string;
   validationError: string;
+  submissionError: string;
  };
 };
 
@@ -154,29 +190,54 @@ const DEFAULT_CONTENT: ContactPageContent = {
  vendorTabLabel: "VENDORS & SUPPLIERS",
  consultation: {
   heading: "INITIAL DESIGN CONSULTATION",
-  description: "PKR 15,000 • 45 MIN STUDIO / ONLINE SESSION",
+  description:
+   "A focused 45-minute session, in person at our DHA Phase 8 studio or online, to review your site, spatial brief, budget range, and project feasibility.",
+  feeAmount: 15000,
+  durationMinutes: 45,
+  creditTerms:
+   "The consultation fee will be credited toward your design fee if you proceed with a full commission.",
   ctaLabel: "BOOK CONSULTATION",
-  bookingUrl: null,
+  bookingUrl:
+   "https://cal.com/hammad-shaikh-9xkzaa/initial-design-consultation",
  },
  projectForm: {
   heading: "Project Inquiry",
   fullNameLabel: "Full Name",
   phoneLabel: "WhatsApp / Phone Number",
+  emailLabel: "Email Address",
   serviceLabel: "Service",
   locationLabel: "Plot Size / Location",
+  timelineLabel: "Estimated Timeline (optional)",
+  budgetLabel: "Budget Range (optional)",
   briefLabel: "Brief Description",
   uploadLabel: "Upload File (PDF or JPEG, max 10MB)",
   submitLabel: "SUBMIT INQUIRY",
   serviceOptions: [
    "Architecture",
-   "Interiors",
+   "Interior Design",
    "Design Consultancy",
    "Project Management",
    "Turnkey Construction",
   ],
+  timelineOptions: [
+   "Within 1–3 months",
+   "3–6 months",
+   "6–12 months",
+   "More than 12 months",
+   "Not sure yet",
+  ],
+  budgetOptions: [
+   "Under PKR 5 million",
+   "PKR 5–10 million",
+   "PKR 10–25 million",
+   "Over PKR 25 million",
+   "Prefer to discuss",
+  ],
  },
  vendorForm: {
-  heading: "Vendor Pre-Qualification",
+  heading: "Collaborate With Design Code Studio",
+  description:
+   "We welcome material suppliers, MEP consultants, and specialist contractors to share their profiles for upcoming projects.",
   companyNameLabel: "Company Name",
   contactPersonLabel: "Contact Person",
   phoneLabel: "Phone / WhatsApp",
@@ -195,7 +256,11 @@ const DEFAULT_CONTENT: ContactPageContent = {
   ],
  },
  messages: {
+  projectSuccess: "Your inquiry has been received. We will be in touch soon.",
+  vendorSuccess: "Your vendor profile has been received. Thank you.",
   validationError: "Please review the highlighted fields and try again.",
+  submissionError:
+   "We could not submit your form. Please try again or contact the studio directly.",
  },
 };
 
@@ -242,8 +307,26 @@ export async function getContactPage(): Promise<ContactPageContent> {
     consultation?.description,
     DEFAULT_CONTENT.consultation.description,
    ),
+   feeAmount:
+    typeof consultation?.feeAmount === "number" &&
+    Number.isFinite(consultation.feeAmount) &&
+    consultation.feeAmount > 0
+     ? consultation.feeAmount
+     : DEFAULT_CONTENT.consultation.feeAmount,
+   durationMinutes:
+    typeof consultation?.durationMinutes === "number" &&
+    Number.isInteger(consultation.durationMinutes) &&
+    consultation.durationMinutes > 0
+     ? consultation.durationMinutes
+     : DEFAULT_CONTENT.consultation.durationMinutes,
+   creditTerms: text(
+    consultation?.creditTerms,
+    DEFAULT_CONTENT.consultation.creditTerms,
+   ),
    ctaLabel: text(consultation?.ctaLabel, DEFAULT_CONTENT.consultation.ctaLabel),
-   bookingUrl: consultation?.bookingUrl?.trim() || null,
+   bookingUrl:
+    consultation?.bookingUrl?.trim() ||
+    DEFAULT_CONTENT.consultation.bookingUrl,
   },
   projectForm: {
    heading: text(projectForm?.heading, DEFAULT_CONTENT.projectForm.heading),
@@ -252,6 +335,7 @@ export async function getContactPage(): Promise<ContactPageContent> {
     DEFAULT_CONTENT.projectForm.fullNameLabel,
    ),
    phoneLabel: text(projectForm?.phoneLabel, DEFAULT_CONTENT.projectForm.phoneLabel),
+   emailLabel: text(projectForm?.emailLabel, DEFAULT_CONTENT.projectForm.emailLabel),
    serviceLabel: text(
     projectForm?.serviceLabel,
     DEFAULT_CONTENT.projectForm.serviceLabel,
@@ -259,6 +343,14 @@ export async function getContactPage(): Promise<ContactPageContent> {
    locationLabel: text(
     projectForm?.locationLabel,
     DEFAULT_CONTENT.projectForm.locationLabel,
+   ),
+   timelineLabel: text(
+    projectForm?.timelineLabel,
+    DEFAULT_CONTENT.projectForm.timelineLabel,
+   ),
+   budgetLabel: text(
+    projectForm?.budgetLabel,
+    DEFAULT_CONTENT.projectForm.budgetLabel,
    ),
    briefLabel: text(projectForm?.briefLabel, DEFAULT_CONTENT.projectForm.briefLabel),
    uploadLabel: text(
@@ -273,9 +365,21 @@ export async function getContactPage(): Promise<ContactPageContent> {
     projectForm?.serviceOptions,
     DEFAULT_CONTENT.projectForm.serviceOptions,
    ),
+   timelineOptions: options(
+    projectForm?.timelineOptions,
+    DEFAULT_CONTENT.projectForm.timelineOptions,
+   ),
+   budgetOptions: options(
+    projectForm?.budgetOptions,
+    DEFAULT_CONTENT.projectForm.budgetOptions,
+   ),
   },
   vendorForm: {
    heading: text(vendorForm?.heading, DEFAULT_CONTENT.vendorForm.heading),
+   description: text(
+    vendorForm?.description,
+    DEFAULT_CONTENT.vendorForm.description,
+   ),
    companyNameLabel: text(
     vendorForm?.companyNameLabel,
     DEFAULT_CONTENT.vendorForm.companyNameLabel,
@@ -308,9 +412,21 @@ export async function getContactPage(): Promise<ContactPageContent> {
    ),
   },
   messages: {
+   projectSuccess: text(
+    messages?.projectSuccess,
+    DEFAULT_CONTENT.messages.projectSuccess,
+   ),
+   vendorSuccess: text(
+    messages?.vendorSuccess,
+    DEFAULT_CONTENT.messages.vendorSuccess,
+   ),
    validationError: text(
     messages?.validationError,
     DEFAULT_CONTENT.messages.validationError,
+   ),
+   submissionError: text(
+    messages?.submissionError,
+    DEFAULT_CONTENT.messages.submissionError,
    ),
   },
  };

@@ -20,13 +20,12 @@ export default async function ContactUsPage() {
     <p className="body-text max-w-2xl text-[#2E2E2E]">{data.intro}</p>
    </header>
 
-   <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-16">
-    <section aria-label="Studio contact details" className="space-y-6">
-     <address className="max-w-md whitespace-pre-line not-italic text-base leading-relaxed text-[#2E2E2E]">
-      {data.address}
-     </address>
-
-     <div className="relative aspect-[1/0.82] w-full max-w-md overflow-hidden bg-[#F3F3F3]">
+   <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+    <section
+     aria-label="Studio contact details and map"
+     className="space-y-6"
+    >
+     <div className="relative aspect-[1/0.82] w-full overflow-hidden bg-[#F3F3F3]">
       <iframe
        src={data.mapEmbedUrl}
        title={`Map showing ${data.mapPinLabel} at ${data.address}`}
@@ -37,26 +36,19 @@ export default async function ContactUsPage() {
       />
       <div
        aria-hidden="true"
-       className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 bg-white/95 px-2 py-1 text-xs font-medium text-[#2E2E2E] shadow"
+       className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 bg-white/95 px-2 py-1 text-sm font-medium text-[#2E2E2E] shadow"
       >
        <MapPin size={14} strokeWidth={2} />
        {data.mapPinLabel}
       </div>
      </div>
-     <a
-      href={data.mapLinkUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="inline-block text-sm underline underline-offset-4 hover:opacity-70"
-     >
-      Open map
-     </a>
 
-     <div className="space-y-1 text-sm text-[#2E2E2E]">
-      <a
-       href={`mailto:${data.email}`}
-       className="block w-fit hover:opacity-60"
-      >
+     <address className="whitespace-pre-line not-italic text-lg leading-relaxed text-[#2E2E2E]">
+      {data.address}
+     </address>
+
+     <div className="space-y-2 text-base text-[#2E2E2E]">
+      <a href={`mailto:${data.email}`} className="block w-fit hover:opacity-60">
        {data.email}
       </a>
       <a
@@ -66,9 +58,19 @@ export default async function ContactUsPage() {
        {data.phone}
       </a>
      </div>
+     <a
+      href={data.mapLinkUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-block text-base underline underline-offset-4 hover:opacity-70"
+     >
+      Open map
+     </a>
     </section>
 
-    <ContactForms content={data} />
+    <div className="min-w-0">
+     <ContactForms content={data} />
+    </div>
    </div>
   </div>
  );

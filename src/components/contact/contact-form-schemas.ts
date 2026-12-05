@@ -14,11 +14,14 @@ const phoneSchema = z
 const projectInquiryFields = {
   fullName: z.string().trim().min(2, "Enter your full name.").max(120),
   phone: phoneSchema,
+  email: z.string().trim().email("Enter a valid email address.").max(254),
   service: z
    .string()
    .min(1, "Choose a service.")
    .max(100),
   location: z.string().trim().min(2, "Enter a plot size or location.").max(180),
+  timeline: z.string().max(100),
+  budget: z.string().max(100),
   brief: z
    .string()
    .trim()
@@ -43,15 +46,30 @@ const vendorInquiryFields = {
    .max(3000, "Keep the project list under 3,000 characters."),
 };
 
+export type ProjectInquiryOptions = {
+ serviceOptions: readonly string[];
+ timelineOptions: readonly string[];
+ budgetOptions: readonly string[];
+};
+
+function optionalListedValue(options: readonly string[], label: string) {
+ return z.string().max(100).refine(
+  (value) => value.length === 0 || options.includes(value),
+  `Choose a listed ${label}.`,
+ );
+}
+
 export function createProjectInquiryPayloadSchema(
-  serviceOptions: readonly string[],
+ options: ProjectInquiryOptions,
 ) {
   return z.object({
    ...projectInquiryFields,
    service: projectInquiryFields.service.refine(
-    (value) => serviceOptions.includes(value),
+    (value) => options.serviceOptions.includes(value),
     "Choose a listed service.",
    ),
+   timeline: optionalListedValue(options.timelineOptions, "timeline"),
+   budget: optionalListedValue(options.budgetOptions, "budget range"),
   });
 }
 
@@ -114,14 +132,16 @@ function uploadSchema(allowedExtensions: readonly string[]) {
   });
 }
 
-export function createProjectInquirySchema(serviceOptions: readonly string[]) {
- return createProjectInquiryPayloadSchema(serviceOptions).extend({
+export function createProjectInquirySchema(options: ProjectInquiryOptions) {
+ return createProjectInquiryPayloadSchema(options).extend({
+  website: z.string().max(0, "Invalid form submission.").optional(),
   upload: uploadSchema(["pdf", "jpg", "jpeg"]),
  });
 }
 
 export function createVendorInquirySchema(categoryOptions: readonly string[]) {
  return createVendorInquiryPayloadSchema(categoryOptions).extend({
+  website: z.string().max(0, "Invalid form submission.").optional(),
   upload: uploadSchema(["pdf"]),
  });
 }
