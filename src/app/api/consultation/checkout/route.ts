@@ -41,7 +41,10 @@ function getSafepayResponseValue(
 }
 
 function getSafeSiteOrigin() {
- const value = process.env.NEXT_PUBLIC_SITE_URL;
+ const value =
+  process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+   ? `https://${process.env.VERCEL_URL}`
+   : process.env.NEXT_PUBLIC_SITE_URL;
  if (!value) throw new Error("NEXT_PUBLIC_SITE_URL is required.");
  const siteUrl = new URL(value);
  if (process.env.NODE_ENV === "production" && siteUrl.protocol !== "https:") {
