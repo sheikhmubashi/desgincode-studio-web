@@ -45,8 +45,14 @@ type SubmissionResult = {
  message: string;
 };
 
-async function postInquiry(formData: FormData): Promise<SubmissionResult> {
- const response = await fetch("/api/contact", {
+const PROJECT_INQUIRY_ENDPOINT = "/api/contact/project-inquiry";
+const VENDOR_APPLICATION_ENDPOINT = "/api/contact/vendor-application";
+
+async function postInquiry(
+ endpoint: string,
+ formData: FormData,
+): Promise<SubmissionResult> {
+ const response = await fetch(endpoint, {
   method: "POST",
   body: formData,
  });
@@ -110,7 +116,6 @@ export default function ContactForms({ content }: ContactFormsProps) {
  const submitProjectInquiry = async (values: ProjectInquiryValues) => {
   setProjectFeedback(null);
   const formData = new FormData();
-  formData.set("formType", "project");
   formData.set("fullName", values.fullName);
   formData.set("phone", values.phone);
   formData.set("email", values.email);
@@ -124,7 +129,7 @@ export default function ContactForms({ content }: ContactFormsProps) {
   if (upload) formData.set("upload", upload);
 
   try {
-   const result = await postInquiry(formData);
+   const result = await postInquiry(PROJECT_INQUIRY_ENDPOINT, formData);
    if (!result.success) {
     setProjectFeedback({ message: result.message, tone: "error" });
     return;
@@ -146,7 +151,6 @@ export default function ContactForms({ content }: ContactFormsProps) {
  const submitVendorInquiry = async (values: VendorInquiryValues) => {
   setVendorFeedback(null);
   const formData = new FormData();
-  formData.set("formType", "vendor");
   formData.set("companyName", values.companyName);
   formData.set("contactPerson", values.contactPerson);
   formData.set("phone", values.phone);
@@ -158,7 +162,7 @@ export default function ContactForms({ content }: ContactFormsProps) {
   if (upload) formData.set("upload", upload);
 
   try {
-   const result = await postInquiry(formData);
+   const result = await postInquiry(VENDOR_APPLICATION_ENDPOINT, formData);
    if (!result.success) {
     setVendorFeedback({ message: result.message, tone: "error" });
     return;

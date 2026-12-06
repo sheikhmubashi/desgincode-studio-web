@@ -1,17 +1,23 @@
 import {
- releaseEndedConsultationPayment,
+ sendPaymentStatusEmail,
+ type ConsultationPayment,
+} from "@/lib/server/consultation-payment-email";
+import {
+ isManualConsultationStatus,
+ requireConsultationPaymentReview,
+ recordEndedConsultationPayment,
  toPublicPaymentStatus,
- type ConsultationPaymentRecord,
 } from "@/lib/server/consultation-payment-reconciliation";
-import { getSafepayTrackerState } from "@/lib/server/safepay-tracker";
+import { recordVerifiedConsultationPayment } from "@/lib/server/consultation-payment-verification";
+import {
+ getSafepayTracker,
+ isSafepayPaymentCaptured,
+} from "@/lib/server/safepay-tracker";
 import { getInquiryWriteClient } from "@/sanity/lib/server-client";
 
 export const runtime = "nodejs";
 
-function jsonResponse(
- status: ReturnType<typeof toPublicPaymentStatus>,
- httpStatus = 200,
-) {
+function jsonResponse(status: ReturnType<typeof toPublicPaymentStatus>, httpStatus = 200) {
  return Response.json(
   { status },
   { status: httpStatus, headers: { "Cache-Control": "no-store" } },
@@ -44,21 +50,19 @@ export async function GET(request: Request) {
   );
  }
 
- let payment: ConsultationPaymentRecord | null;
+ let payment: ConsultationPayment | null;
  try {
-  payment = validOrderId
-   ? await client.fetch<ConsultationPaymentRecord | null>(
-    `*[_type == "consultationPayment" && bookingUid == $orderId][0]{
-     _id, _rev, bookingUid, trackerToken, status
-   }`,
-    { orderId },
-   )
-   : await client.fetch<ConsultationPaymentRecord | null>(
-    `*[_type == "consultationPayment" && trackerToken == $tracker][0]{
-     _id, _rev, bookingUid, trackerToken, status
-    }`,
-    { tracker },
-   );
+  const query = `*[_type == "consultationPayment" && ${
+   validOrderId ? "bookingUid == $reference" : "trackerToken == $reference"
+  }][0]{
+   _id, _rev, clientName, clientEmail, clientPhone, bookingUid, startTime,
+   durationMinutes, trackerToken, amountPaisa, currency, status,
+   processingStartedAt, meetingUrl, statusEmailSent, requiresManualReview,
+   notificationSent, clientConfirmationSent, lastReconciledAt
+  }`;
+  payment = await client.fetch<ConsultationPayment | null>(query, {
+   reference: validOrderId ? orderId : tracker,
+  });
  } catch (error) {
   console.error("Consultation payment status lookup failed.", error);
   return Response.json(
@@ -73,24 +77,67 @@ export async function GET(request: Request) {
    { status: 404, headers: { "Cache-Control": "no-store" } },
   );
  }
- if (payment.status === "cancelling") {
-  try {
-   return jsonResponse(await releaseEndedConsultationPayment(client, payment));
-  } catch (error) {
-   console.error("Consultation booking release could not be completed.", error);
-   return Response.json(
-    { message: "Payment status is still being verified." },
-    { status: 503, headers: { "Cache-Control": "no-store" } },
-   );
-  }
- }
- if (payment.status !== "awaiting_payment") {
+
+ // Staff manage confirmation, cancellation, and refunds by hand, so these
+ // states are final and need no Safepay lookup.
+ if (isManualConsultationStatus(payment.status)) {
   return jsonResponse(toPublicPaymentStatus(payment.status));
  }
 
- let trackerState: string;
+ if (payment.status === "paid") {
+  const result = await recordVerifiedConsultationPayment(client, payment);
+  return jsonResponse(result.status);
+ }
+ if (payment.status === "awaiting_payment" && !payment.statusEmailSent) {
+  await sendPaymentStatusEmail(client, payment);
+ }
+
+ let trackerState;
  try {
-  trackerState = await getSafepayTrackerState(payment.trackerToken);
+  const safepay = await getSafepayTracker(payment.trackerToken);
+  trackerState = safepay.state;
+  if (
+   isSafepayPaymentCaptured(safepay, {
+    trackerToken: payment.trackerToken,
+    bookingUid: payment.bookingUid,
+    amountPaisa: payment.amountPaisa,
+    currency: payment.currency,
+   })
+  ) {
+   if (payment.status === "failed") {
+    console.error("A failed consultation has a captured Safepay payment.", {
+     bookingUid: payment.bookingUid,
+    });
+    return jsonResponse(await requireConsultationPaymentReview(client, payment));
+   }
+   const result = await recordVerifiedConsultationPayment(client, payment);
+   if (result.status !== "paid") {
+    console.error("Verified Safepay capture could not record the consultation payment.", {
+     bookingUid: payment.bookingUid,
+     status: result.status,
+    });
+   }
+   return jsonResponse(result.status);
+  }
+
+  if (payment.status === "failed") return jsonResponse("failed");
+
+  if (
+   payment.status === "awaiting_payment" &&
+   (trackerState === "TRACKER_CANCELLED" || trackerState === "TRACKER_EXPIRED")
+  ) {
+   return jsonResponse(await recordEndedConsultationPayment(client, payment));
+  }
+  if (trackerState === "TRACKER_ENDED") {
+   if (payment.status === "failed" && !safepay.captured) {
+    return jsonResponse("failed");
+   }
+   console.error("Safepay ended without a verifiable captured payment.", {
+    bookingUid: payment.bookingUid,
+    captured: safepay.captured,
+   });
+   return jsonResponse(await requireConsultationPaymentReview(client, payment));
+  }
  } catch (error) {
   console.error("Safepay payment status could not be verified.", error);
   return Response.json(
@@ -99,23 +146,5 @@ export async function GET(request: Request) {
   );
  }
 
- if (trackerState === "TRACKER_ENDED") {
-  return jsonResponse("processing");
- }
- if (
-  trackerState !== "TRACKER_CANCELLED" &&
-  trackerState !== "TRACKER_EXPIRED"
- ) {
-  return jsonResponse("awaiting_payment");
- }
-
- try {
-  return jsonResponse(await releaseEndedConsultationPayment(client, payment));
- } catch (error) {
-  console.error("Safepay cancellation could not be recorded.", error);
-  return Response.json(
-   { message: "Payment status is still being verified." },
-   { status: 503, headers: { "Cache-Control": "no-store" } },
-  );
- }
+ return jsonResponse(toPublicPaymentStatus(payment.status));
 }

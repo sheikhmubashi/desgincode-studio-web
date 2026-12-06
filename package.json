@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",
@@ -25,7 +26,6 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.71.1",
-    "resend": "^6.41.0",
     "sanity": "^4.22.0",
     "styled-components": "^6.3.10",
     "tailwind-merge": "^3.5.0",

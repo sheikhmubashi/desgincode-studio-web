@@ -3,18 +3,35 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+const STATUS_POLL_INTERVAL_MS = 10_000;
+const MAX_STATUS_POLL_ATTEMPTS = 12;
+
 type PaymentStatus =
  | "awaiting_payment"
  | "processing"
  | "paid"
+ | "confirmed"
+ | "cancelled"
+ | "refunded"
  | "failed"
  | "needs_attention";
+
+const FINAL_STATUSES: PaymentStatus[] = [
+ "confirmed",
+ "cancelled",
+ "refunded",
+ "failed",
+ "needs_attention",
+];
 
 function isPaymentStatus(value: unknown): value is PaymentStatus {
  return (
   value === "awaiting_payment" ||
   value === "processing" ||
   value === "paid" ||
+  value === "confirmed" ||
+  value === "cancelled" ||
+  value === "refunded" ||
   value === "failed" ||
   value === "needs_attention"
  );
@@ -62,11 +79,7 @@ export default function ConsultationPaymentStatus({
 
     if (disposed) return;
     setStatus(nextStatus);
-    if (
-     nextStatus === "paid" ||
-     nextStatus === "failed" ||
-     nextStatus === "needs_attention"
-    ) {
+    if (FINAL_STATUSES.includes(nextStatus)) {
      return;
     }
    } catch {
@@ -75,8 +88,8 @@ export default function ConsultationPaymentStatus({
    }
 
    if (!disposed) {
-    if (attempts < 24) {
-     timeout = setTimeout(checkStatus, 5000);
+    if (attempts < MAX_STATUS_POLL_ATTEMPTS) {
+     timeout = setTimeout(checkStatus, STATUS_POLL_INTERVAL_MS);
     } else {
      setTimedOut(true);
     }
@@ -103,7 +116,7 @@ export default function ConsultationPaymentStatus({
   return (
    <StatusMessage
     title="PAYMENT STATUS NOT AVAILABLE"
-    description="Safepay did not return a payment reference, so we cannot safely confirm or release the appointment. Please contact the studio before making another payment."
+    description="Safepay did not return a payment reference, so we cannot look up this payment. Please contact the studio before making another payment."
     tone="warning"
    />
   );
@@ -122,9 +135,39 @@ export default function ConsultationPaymentStatus({
  if (status === "paid") {
   return (
    <StatusMessage
-    title="PAYMENT CONFIRMED"
-    description="Your payment has been verified and your consultation booking is confirmed. The calendar invitation will be sent to your booking email."
+    title="PAYMENT RECEIVED"
+    description="We have received your payment. The studio now verifies it in Safepay and confirms your appointment in Cal.com manually. You will get a separate confirmation email with the meeting details once it is confirmed. Please do not pay again."
     tone="success"
+   />
+  );
+ }
+
+ if (status === "confirmed") {
+  return (
+   <StatusMessage
+    title="CONSULTATION CONFIRMED"
+    description="Your consultation is confirmed. Cal.com will email your calendar invitation and meeting details. Contact the studio if you need to reschedule or cancel."
+    tone="success"
+   />
+  );
+ }
+
+ if (status === "cancelled") {
+  return (
+   <StatusMessage
+    title="BOOKING CANCELLED"
+    description="The studio cancelled this consultation booking. Contact the studio if you have questions before choosing another time."
+    tone="neutral"
+   />
+  );
+ }
+
+ if (status === "refunded") {
+  return (
+   <StatusMessage
+    title="PAYMENT REFUNDED"
+    description="The studio refunded this consultation payment. Refunds can take several business days to appear on your statement. Contact the studio with any questions."
+    tone="neutral"
    />
   );
  }
@@ -133,7 +176,7 @@ export default function ConsultationPaymentStatus({
   return (
    <StatusMessage
     title="CHECKOUT ENDED"
-    description="Safepay confirms that this checkout was cancelled or expired. The reserved appointment has been released. Return to Contact Us to choose another time."
+    description="Safepay confirms that this checkout was cancelled or expired, so no payment was taken. Return to Contact Us to choose another time. If you believe you were charged, contact the studio instead of paying again."
     tone="neutral"
    />
   );
@@ -143,7 +186,7 @@ export default function ConsultationPaymentStatus({
   return (
    <StatusMessage
     title="PLEASE CONTACT THE STUDIO"
-    description="We could not safely complete the booking automatically. Do not make another payment; contact the studio and include your consultation booking details."
+    description="We could not verify this payment automatically. Do not make another payment; contact the studio and include your consultation booking details so they can check it."
     tone="warning"
    />
   );
@@ -151,12 +194,12 @@ export default function ConsultationPaymentStatus({
 
  const description =
   status === "processing"
-   ? "Safepay has reported a completed payment. We are waiting for the booking confirmation to finish. Please do not pay again."
-   : "Safepay has not returned a final payment outcome yet. The payment attempt may still be open or retryable. Please do not pay again while we check.";
+   ? "Your payment is being verified and the studio will confirm your appointment manually. Please do not pay again. Check your email for updates; your confirmation may arrive a little later."
+   : "Your payment has not reached a final status yet. Please do not pay again. Check your email for updates, or use the button below to check again later.";
 
  return (
   <StatusMessage
-   title={status === "processing" ? "FINALIZING YOUR BOOKING" : "PAYMENT BEING VERIFIED"}
+   title={status === "processing" ? "VERIFYING YOUR PAYMENT" : "PAYMENT STATUS PENDING"}
    description={
     timedOut
      ? `${description} This is taking longer than usual. You can check again or contact the studio.`

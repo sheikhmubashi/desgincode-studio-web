@@ -1,5 +1,4 @@
 import "server-only";
-import { cancelCalBooking } from "@/lib/server/calcom";
 import { getInquiryWriteClient } from "@/sanity/lib/server-client";
 
 export type ConsultationPaymentRecord = {
@@ -8,16 +7,25 @@ export type ConsultationPaymentRecord = {
  bookingUid: string;
  trackerToken: string;
  status: string;
- lastReconciledAt?: string;
- processingStartedAt?: string;
+ lastReconciledAt?: string | null;
+ processingStartedAt?: string | null;
 };
 
 type PaymentStatus =
  | "awaiting_payment"
  | "processing"
  | "paid"
+ | "confirmed"
+ | "cancelled"
+ | "refunded"
  | "failed"
  | "needs_attention";
+
+/**
+ * Statuses that studio staff set by hand after checking Safepay and acting in
+ * Cal.com. They are final: automated reconciliation must never overwrite them.
+ */
+const MANUAL_STATUSES = new Set(["confirmed", "cancelled", "refunded"]);
 
 function isConflict(error: unknown) {
  return (
@@ -28,12 +36,18 @@ function isConflict(error: unknown) {
  );
 }
 
+export function isManualConsultationStatus(status: string) {
+ return MANUAL_STATUSES.has(status);
+}
+
 export function toPublicPaymentStatus(status: string): PaymentStatus {
- if (status === "cancelling") return "processing";
  if (
   status === "awaiting_payment" ||
   status === "processing" ||
   status === "paid" ||
+  status === "confirmed" ||
+  status === "cancelled" ||
+  status === "refunded" ||
   status === "failed" ||
   status === "needs_attention"
  ) {
@@ -42,81 +56,79 @@ export function toPublicPaymentStatus(status: string): PaymentStatus {
  return "needs_attention";
 }
 
-export async function releaseEndedConsultationPayment(
+/**
+ * Records that Safepay ended the checkout without a captured payment.
+ *
+ * The Cal.com booking is intentionally left untouched: unconfirmed Cal.com
+ * bookings expire on their own, and staff decide whether the slot needs to be
+ * cancelled from Cal.com.
+ */
+export async function recordEndedConsultationPayment(
  client: ReturnType<typeof getInquiryWriteClient>,
  payment: ConsultationPaymentRecord,
 ): Promise<PaymentStatus> {
- const now = new Date().toISOString();
- let revision = payment._rev;
- if (payment.status === "cancelling") {
-  const leaseAge = payment.processingStartedAt
-   ? Date.now() - Date.parse(payment.processingStartedAt)
-   : Number.POSITIVE_INFINITY;
-  if (leaseAge < 5 * 60 * 1000) return "processing";
+ if (!["awaiting_payment", "processing", "needs_attention"].includes(payment.status)) {
+  return toPublicPaymentStatus(payment.status);
  }
 
+ const now = new Date().toISOString();
  try {
   await client
    .patch(payment._id)
-   .ifRevisionId(revision)
-   .set({ status: "cancelling", processingStartedAt: now })
+   .ifRevisionId(payment._rev)
+   .set({
+    status: "failed",
+    requiresManualReview: true,
+    processingStartedAt: null,
+    lastReconciledAt: now,
+   })
    .commit();
+  return "failed";
  } catch (error) {
   if (!isConflict(error)) throw error;
 
-  const latest = await client.fetch<ConsultationPaymentRecord | null>(
-   `*[_id == $id][0]{
-     _id, _rev, bookingUid, trackerToken, status, processingStartedAt
-   }`,
+  const latest = await client.fetch<{ status: string } | null>(
+   `*[_id == $id][0]{ status }`,
    { id: payment._id },
   );
-  if (!latest || latest.status !== "cancelling") {
-   return latest ? toPublicPaymentStatus(latest.status) : "needs_attention";
-  }
-  const latestLeaseAge = latest.processingStartedAt
-   ? Date.now() - Date.parse(latest.processingStartedAt)
-   : Number.POSITIVE_INFINITY;
-  if (latestLeaseAge < 5 * 60 * 1000) return "processing";
-  revision = latest._rev;
-  try {
-   await client
-    .patch(latest._id)
-    .ifRevisionId(revision)
-    .set({ status: "cancelling", processingStartedAt: now })
-    .commit();
-  } catch (leaseError) {
-   if (isConflict(leaseError)) return "processing";
-   throw leaseError;
-  }
+  return latest ? toPublicPaymentStatus(latest.status) : "needs_attention";
  }
+}
 
- try {
-  await cancelCalBooking(payment.bookingUid);
- } catch (error) {
-  console.error(
-   "Safepay ended, but its pending Cal.com booking could not be cancelled.",
-   error,
-  );
-  try {
-   await client
-    .patch(payment._id)
-    .set({ status: "needs_attention", processingStartedAt: null })
-    .commit();
-  } catch (patchError) {
-   console.error("The consultation cancellation issue could not be recorded.", patchError);
-  }
-  return "needs_attention";
+export async function requireConsultationPaymentReview(
+ client: ReturnType<typeof getInquiryWriteClient>,
+ payment: ConsultationPaymentRecord & { requiresManualReview?: boolean },
+): Promise<PaymentStatus> {
+ if (isManualConsultationStatus(payment.status)) {
+  return toPublicPaymentStatus(payment.status);
  }
+ if (payment.status === "paid") return "paid";
+ if (payment.requiresManualReview) return "needs_attention";
 
  try {
   await client
    .patch(payment._id)
-   .set({ status: "failed", processingStartedAt: null })
+   .ifRevisionId(payment._rev)
+   .set({
+    status: "needs_attention",
+    requiresManualReview: true,
+    processingStartedAt: null,
+    lastReconciledAt: new Date().toISOString(),
+   })
    .commit();
+  return "needs_attention";
  } catch (error) {
-  console.error("Cal.com was cancelled, but the final payment status could not be saved.", error);
-  return "processing";
- }
+  if (!isConflict(error)) throw error;
 
- return "failed";
+  const latest = await client.fetch<{ status: string } | null>(
+   `*[_id == $id][0]{ status }`,
+   { id: payment._id },
+  );
+  if (!latest) return "needs_attention";
+  return latest.status === "paid"
+   ? "paid"
+   : latest.status === "processing"
+    ? "processing"
+    : toPublicPaymentStatus(latest.status);
+ }
 }

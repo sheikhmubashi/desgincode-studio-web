@@ -12,6 +12,8 @@ import {
  Users,
 } from "lucide-react";
 
+import { InquiriesShortcut } from "./InquiriesShortcut";
+
 // Singleton document types (only one document allowed)
 const SINGLETONS = [
  "navigation",
@@ -21,10 +23,14 @@ const SINGLETONS = [
  "interiorsPage",
  "peoplePage",
  "contactPage",
+];
+
+// Document types stored in the separate inquiries dataset.
+export const INQUIRY_DOCUMENT_TYPES = [
  "projectInquiry",
  "vendorApplication",
  "consultationPayment",
-];
+] as const;
 
 export const structure: StructureResolver = (S) =>
  S.list()
@@ -92,39 +98,46 @@ export const structure: StructureResolver = (S) =>
       ]),
     ),
 
-   S.divider(),
-
-   S.listItem()
-    .title("Inquiries & Consultations")
-    .icon(ClipboardList)
-    .id("inquiries")
-    .child(
-     S.list()
-      .title("Inquiries & Consultations")
-      .items([
-       S.listItem()
-        .title("Project Inquiries")
-        .child(
-         S.documentTypeList("projectInquiry").title("Project Inquiries"),
-        ),
-       S.listItem()
-        .title("Vendor Applications")
-        .child(
-         S.documentTypeList("vendorApplication").title("Vendor Applications"),
-        ),
-       S.listItem()
-        .title("Consultation Bookings")
-        .icon(CreditCard)
-        .child(
-         S.documentTypeList("consultationPayment").title(
-          "Consultation Bookings",
-         ),
-        ),
-      ]),
-    ),
-
    // Navigation remains in the schema and dataset but is hidden until the site uses it.
    ...S.documentTypeListItems().filter(
     (item) => item.getId() && !SINGLETONS.includes(item.getId()!),
    ),
+
+   // Cross-workspace shortcut: inquiries live in a different dataset.
+   S.divider(),
+   S.listItem()
+    .title("Inquiries & Consultations")
+    .icon(ClipboardList)
+    .id("inquiriesWorkspace")
+    .child(
+     S.component({
+      id: "inquiriesWorkspace",
+      title: "Inquiries & Consultations",
+      component: InquiriesShortcut,
+     }),
+    ),
+  ]);
+
+export const inquiryStructure: StructureResolver = (S) =>
+ S.list()
+  .title("Inquiries & Consultations")
+  .items([
+   S.listItem()
+    .title("Project Inquiries")
+    .icon(ClipboardList)
+    .child(S.documentTypeList("projectInquiry").title("Project Inquiries")),
+   S.listItem()
+    .title("Vendor Applications")
+    .icon(Building2)
+    .child(
+     S.documentTypeList("vendorApplication").title("Vendor Applications"),
+    ),
+   S.listItem()
+    .title("Consultation Bookings")
+    .icon(CreditCard)
+    .child(
+     S.documentTypeList("consultationPayment").title(
+      "Consultation Bookings",
+     ),
+    ),
   ]);

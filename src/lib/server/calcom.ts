@@ -27,10 +27,24 @@ export type CalBookingDetails = {
  fullName: string;
  email: string;
  phone: string;
+ meetingUrl: string | null;
 };
 
 function readString(value: unknown) {
  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function readMeetingUrl(value: unknown) {
+ const location = readString(value);
+ if (!location) return null;
+ try {
+  const url = new URL(location);
+  return url.protocol === "https:" || url.protocol === "http:"
+   ? url.toString()
+   : null;
+ } catch {
+  return null;
+ }
 }
 
 function readResponseValue(value: unknown) {
@@ -143,76 +157,7 @@ export async function getCalBookingDetails(
   fullName,
   email,
   phone,
+  meetingUrl: readMeetingUrl(booking?.location) ??
+   readMeetingUrl(booking?.meetingUrl),
  };
-}
-
-export async function cancelCalBooking(uid: string) {
- const { apiKey } = getCalConfig();
- const response = await fetch(
-  `https://api.cal.com/v2/bookings/${encodeURIComponent(uid)}/cancel`,
-  {
-   method: "POST",
-   headers: {
-    Authorization: `Bearer ${apiKey}`,
-    "Content-Type": "application/json",
-    "cal-api-version": CAL_BOOKINGS_API_VERSION,
-   },
-   body: JSON.stringify({ cancellationReason: "Consultation payment failed" }),
-   cache: "no-store",
-  },
- );
- if (response.ok) return;
-
- const lookup = await fetch(
-  `https://api.cal.com/v2/bookings/${encodeURIComponent(uid)}`,
-  {
-   headers: {
-    Authorization: `Bearer ${apiKey}`,
-    "cal-api-version": CAL_BOOKINGS_API_VERSION,
-   },
-   cache: "no-store",
-  },
- );
- if (lookup.ok) {
-  const payload = record(await lookup.json());
-  const booking = record(payload?.data);
-  const status = readString(booking?.status)?.toLowerCase();
-  if (status === "cancelled" || status === "canceled") return;
- }
- throw new Error(
-  `Cal.com booking cancellation failed with status ${response.status}.`,
- );
-}
-
-export async function confirmCalBooking(uid: string) {
- const { apiKey } = getCalConfig();
- const response = await fetch(
-  `https://api.cal.com/v2/bookings/${encodeURIComponent(uid)}/confirm`,
-  {
-   method: "POST",
-   headers: {
-    Authorization: `Bearer ${apiKey}`,
-    "cal-api-version": CAL_BOOKINGS_API_VERSION,
-   },
-   cache: "no-store",
-  },
- );
- if (response.ok) return;
-
- const lookup = await fetch(
-  `https://api.cal.com/v2/bookings/${encodeURIComponent(uid)}`,
-  {
-   headers: {
-    Authorization: `Bearer ${apiKey}`,
-    "cal-api-version": CAL_BOOKINGS_API_VERSION,
-   },
-   cache: "no-store",
-  },
- );
- if (lookup.ok) {
-  const payload = record(await lookup.json());
-  const booking = record(payload?.data);
-  if (booking?.status === "accepted") return;
- }
- throw new Error(`Cal.com booking confirmation failed with status ${response.status}.`);
 }

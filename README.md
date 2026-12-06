@@ -25,9 +25,13 @@ npm run dev                  # http://localhost:3000
 | --- | --- | --- |
 | `NEXT_PUBLIC_SANITY_PROJECT_ID` | yes | app + studio |
 | `NEXT_PUBLIC_SANITY_DATASET` | yes | app + studio |
+| `NEXT_PUBLIC_SANITY_INQUIRIES_DATASET` | yes for forms | inquiries Studio workspace + server writes |
 | `NEXT_PUBLIC_SANITY_API_VERSION` | no (defaults to `2026-02-19`) | app + studio |
-| `SANITY_API_TOKEN` | scripts only | `scripts/*.mjs` (write access) |
+| `SANITY_API_TOKEN` | yes | inquiry writes, consultation records, `scripts/*.mjs` |
 | `CLIENT_ASSETS_DIR` | no | `scripts/update-interiors-projects.mjs` |
+| `SMTP_EMAIL`, `SMTP_PASSWORD`, `SMTP_HOST` | yes for email | SMTP authentication |
+| `SMTP_PORT` | no (defaults to `587`) | SMTP connection (`465` uses TLS) |
+| `FROM_EMAIL`, `TO_EMAIL` | yes for email | sender and studio notification recipient |
 
 Never commit `.env.local` or a `SANITY_API_TOKEN`.
 
@@ -75,6 +79,15 @@ src/
 Open `/admin` and edit the singleton documents: Navigation, Footer, About Us, Architecture,
 Interiors, People, Contact Us, plus News Posts. Page copy and images should be edited there,
 not in the components; components keep literal fallbacks for an empty dataset.
+
+The Studio has two workspaces because content and inquiries live in different datasets:
+
+- **Website Content** (`/admin/content`) — page singletons and news posts.
+- **Inquiries & Consultations** (`/admin/inquiries`) — project inquiries, vendor
+  applications, and consultation bookings, stored in `NEXT_PUBLIC_SANITY_INQUIRIES_DATASET`.
+
+`/admin` redirects to the first workspace; use the workspace menu in the Studio navbar to
+switch. Form submissions are saved even when the studio email notification is not configured.
 
 ## Notes
 

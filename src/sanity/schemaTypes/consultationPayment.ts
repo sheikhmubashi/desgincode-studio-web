@@ -16,18 +16,29 @@ export const consultationPayment = defineType({
   defineField({ name: "trackerToken", title: "Safepay Tracker", type: "string", validation: (rule) => rule.required() }),
   defineField({ name: "amountPaisa", title: "Amount (paisa)", type: "number", validation: (rule) => rule.required().integer().min(1) }),
   defineField({ name: "currency", title: "Currency", type: "string", initialValue: "PKR", validation: (rule) => rule.required() }),
+  defineField({ name: "meetingUrl", title: "Meeting Link", type: "url" }),
+  defineField({
+   name: "requiresManualReview",
+   title: "Requires Manual Review",
+   type: "boolean",
+   initialValue: false,
+  }),
   defineField({
    name: "status",
    title: "Payment Status",
    type: "string",
+   description:
+    "Safepay payments are recorded automatically. Confirm, cancel, or refund the booking in Cal.com yourself, then set the matching status here. These manual statuses are never overwritten by the website.",
    options: {
     list: [
      { title: "Awaiting payment", value: "awaiting_payment" },
-     { title: "Processing", value: "processing" },
-     { title: "Releasing cancelled booking", value: "cancelling" },
-     { title: "Paid / booking confirmed", value: "paid" },
-     { title: "Payment failed", value: "failed" },
-     { title: "Booking confirmation needs attention", value: "needs_attention" },
+     { title: "Verifying payment", value: "processing" },
+     { title: "Payment received - confirm in Cal.com", value: "paid" },
+     { title: "Confirmed (manual)", value: "confirmed" },
+     { title: "Cancelled (manual)", value: "cancelled" },
+     { title: "Refunded (manual)", value: "refunded" },
+     { title: "Payment failed / checkout ended", value: "failed" },
+     { title: "Needs attention", value: "needs_attention" },
     ],
    },
    initialValue: "awaiting_payment",
@@ -41,6 +52,12 @@ export const consultationPayment = defineType({
    hidden: true,
   }),
   defineField({
+   name: "statusEmailSent",
+   title: "Status Email Sent",
+   type: "boolean",
+   initialValue: false,
+  }),
+  defineField({
    name: "notificationSent",
    title: "Studio Notification Sent",
    type: "boolean",
@@ -48,7 +65,7 @@ export const consultationPayment = defineType({
   }),
   defineField({
    name: "clientConfirmationSent",
-   title: "Client Confirmation Sent",
+   title: "Client Payment Received Email Sent",
    type: "boolean",
    initialValue: false,
   }),

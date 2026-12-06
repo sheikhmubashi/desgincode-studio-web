@@ -1,7 +1,12 @@
 import Safepay from "@sfpy/node-core";
 import { consultationBookingSchema } from "@/components/contact/consultation-booking-schema";
 import { getContactPage } from "@/actions/getContactPage";
-import { cancelCalBooking, getCalBookingDetails } from "@/lib/server/calcom";
+import { getCalBookingDetails } from "@/lib/server/calcom";
+import {
+ sendPaymentStatusEmail,
+ type ConsultationPayment,
+} from "@/lib/server/consultation-payment-email";
+import { getSiteOrigin } from "@/lib/server/site-origin";
 import { getInquiryWriteClient } from "@/sanity/lib/server-client";
 
 export const runtime = "nodejs";
@@ -38,19 +43,6 @@ function getSafepayResponseValue(
   stringValue(record(trackerValue)?.token) ??
   stringValue(data?.tracker_token)
  );
-}
-
-function getSafeSiteOrigin() {
- const value =
-  process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
-   ? `https://${process.env.VERCEL_URL}`
-   : process.env.NEXT_PUBLIC_SITE_URL;
- if (!value) throw new Error("NEXT_PUBLIC_SITE_URL is required.");
- const siteUrl = new URL(value);
- if (process.env.NODE_ENV === "production" && siteUrl.protocol !== "https:") {
-  throw new Error("NEXT_PUBLIC_SITE_URL must use HTTPS in production.");
- }
- return siteUrl.origin;
 }
 
 function hasValidOrigin(request: Request) {
@@ -111,7 +103,7 @@ export async function POST(request: Request) {
  try {
   writeClient = getInquiryWriteClient();
   content = await getContactPage();
-  siteOrigin = getSafeSiteOrigin();
+  siteOrigin = getSiteOrigin();
  } catch (error) {
   console.error("Consultation booking configuration is incomplete.", error);
   return Response.json(
@@ -128,14 +120,6 @@ export async function POST(request: Request) {
   booking = await getCalBookingDetails(validation.data.bookingUid);
  } catch (error) {
   console.error("Cal.com could not verify the widget booking.", error);
-  try {
-   await cancelCalBooking(validation.data.bookingUid);
-  } catch (cancelError) {
-   console.error(
-    "Unverified Cal.com booking could not be cancelled.",
-    cancelError,
-   );
-  }
   return Response.json(
    {
     success: false,
@@ -156,18 +140,15 @@ export async function POST(request: Request) {
   );
  }
  if (booking.status !== "pending") {
-  if (booking.status === "accepted") {
-   try {
-    await cancelCalBooking(booking.uid);
-   } catch (error) {
-    console.error("An unpaid Cal.com booking could not be cancelled.", error);
-   }
-  }
+  console.error("The Cal.com booking is not pending, so no checkout was created.", {
+   bookingUid: booking.uid,
+   status: booking.status,
+  });
   return Response.json(
    {
     success: false,
     message:
-     "Cal.com must be configured to require confirmation so payment can be verified before the invite is sent.",
+     "This booking is not awaiting payment, so no charge was made. Start a new booking; the Cal.com event must require confirmation so payment can be verified first.",
    },
    { status: 503 },
   );
@@ -175,11 +156,10 @@ export async function POST(request: Request) {
 
  const amountPaisa = Math.round(content.consultation.feeAmount * 100);
  if (!Number.isSafeInteger(amountPaisa) || amountPaisa < 1) {
-  try {
-   await cancelCalBooking(booking.uid);
-  } catch (error) {
-   console.error("Invalid consultation pricing left a pending Cal.com booking.", error);
-  }
+  console.error(
+   "Consultation pricing is invalid; the pending Cal.com booking was left for manual cleanup.",
+   { bookingUid: booking.uid },
+  );
   return Response.json(
    { success: false, message: "Consultation pricing is not configured correctly." },
    { status: 503 },
@@ -223,7 +203,7 @@ export async function POST(request: Request) {
    cancel_url: `${siteOrigin}/consultation/cancelled`,
   });
 
-  await writeClient.create({
+  const payment = await writeClient.create({
    _type: "consultationPayment",
    clientName: booking.fullName,
    clientEmail: booking.email,
@@ -235,12 +215,34 @@ export async function POST(request: Request) {
    amountPaisa,
    currency: "PKR",
    status: "awaiting_payment",
+   statusEmailSent: false,
+   notificationSent: false,
+   clientConfirmationSent: false,
    creditApplied: false,
   });
+  const paymentRecord: ConsultationPayment = {
+   _id: payment._id,
+   _rev: payment._rev,
+   clientName: booking.fullName,
+   clientEmail: booking.email,
+   clientPhone: booking.phone,
+   bookingUid: booking.uid,
+   startTime: booking.startTime,
+   durationMinutes: content.consultation.durationMinutes,
+   trackerToken: tracker,
+   amountPaisa,
+   currency: "PKR",
+   status: "awaiting_payment",
+   statusEmailSent: false,
+   notificationSent: false,
+   clientConfirmationSent: false,
+  };
+  const statusEmailSent = await sendPaymentStatusEmail(writeClient, paymentRecord);
 
   return Response.json({
    success: true,
    checkoutUrl,
+   statusEmailSent,
    bookingStartTime: booking.startTime,
    feeAmount: content.consultation.feeAmount,
    durationMinutes: content.consultation.durationMinutes,
@@ -248,16 +250,16 @@ export async function POST(request: Request) {
    creditTerms: content.consultation.creditTerms,
   });
  } catch (error) {
-  try {
-   await cancelCalBooking(booking.uid);
-  } catch (cancelError) {
-   console.error("Pending Cal.com booking could not be cancelled after checkout setup failed.", cancelError);
-  }
   console.error("Safepay checkout could not be initialized.", error);
+  console.error(
+   "The Cal.com booking was left pending for manual review.",
+   { bookingUid: booking.uid },
+  );
   return Response.json(
    {
     success: false,
-    message: "Secure checkout could not be started. Your slot reservation was cancelled.",
+    message:
+     "Secure checkout could not be started. No payment was taken. Please try again or contact the studio.",
    },
    { status: 502 },
   );

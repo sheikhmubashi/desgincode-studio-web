@@ -1,19 +1,11 @@
 import "server-only";
 import Safepay from "@sfpy/node-core";
+import {
+ parseSafepayTracker,
+ type SafepayTracker,
+} from "@/lib/server/safepay-tracker-utils";
 
-type JsonRecord = Record<string, unknown>;
-
-function record(value: unknown): JsonRecord | null {
- return typeof value === "object" && value !== null
-  ? (value as JsonRecord)
-  : null;
-}
-
-function stringValue(value: unknown) {
- return typeof value === "string" ? value : null;
-}
-
-export async function getSafepayTrackerState(trackerToken: string) {
+export async function getSafepayTracker(trackerToken: string): Promise<SafepayTracker> {
  const { SAFEPAY_SECRET_KEY, SAFEPAY_ENVIRONMENT } = process.env;
  if (
   !SAFEPAY_SECRET_KEY ||
@@ -30,30 +22,12 @@ export async function getSafepayTrackerState(trackerToken: string) {
   authType: "secret",
   host,
  });
- const response: unknown =
-  await safepay.reporter.payments.fetch(trackerToken);
- const root = record(response);
- const data = record(root?.data);
- const nestedData = record(data?.data);
- const details = [
-  record(data?.tracker),
-  record(nestedData?.tracker),
-  record(root?.tracker),
-  data,
-  nestedData,
-  root,
- ].find((candidate) => stringValue(candidate?.state) !== null);
- if (!details) {
-  throw new Error("Safepay did not return a tracker state.");
- }
-
- const returnedToken =
-  stringValue(details.token) ?? stringValue(details.tracker_token);
- if (returnedToken && returnedToken !== trackerToken) {
+ const response: unknown = await safepay.reporter.payments.fetch(trackerToken);
+ const tracker = parseSafepayTracker(response);
+ if (tracker.token !== trackerToken) {
   throw new Error("Safepay returned a mismatched tracker.");
  }
-
- const state = stringValue(details.state);
- if (!state) throw new Error("Safepay did not return a tracker state.");
- return state.toUpperCase();
+ return tracker;
 }
+
+export { isSafepayPaymentCaptured } from "@/lib/server/safepay-tracker-utils";

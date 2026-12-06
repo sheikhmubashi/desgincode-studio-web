@@ -15,6 +15,7 @@ type ConsultationContent = ContactPageContent["consultation"];
 type CheckoutResult = {
  success: true;
  checkoutUrl: string;
+ statusEmailSent: boolean;
  bookingStartTime: string;
  feeAmount: number;
  durationMinutes: number;
@@ -47,6 +48,8 @@ function isCheckoutResult(value: unknown): value is CheckoutResult {
   value.success === true &&
   "checkoutUrl" in value &&
   typeof value.checkoutUrl === "string" &&
+  "statusEmailSent" in value &&
+  typeof value.statusEmailSent === "boolean" &&
   "bookingStartTime" in value &&
   typeof value.bookingStartTime === "string" &&
   "feeAmount" in value &&
@@ -227,10 +230,15 @@ export default function ConsultationBooking({
      >
       CONTINUE TO SECURE PAYMENT
      </button>
+     {!checkout.statusEmailSent && (
+      <p role="status" className="mt-3 text-sm leading-5 text-amber-800">
+       We could not send your status link by email. Keep this page open until you return from Safepay.
+      </p>
+     )}
      <p className="mt-3 text-center text-sm leading-5 text-[#666]">
-      Safepay will process your payment. Your appointment is confirmed only
-      after payment verification. If you leave checkout, we will verify its
-      status before releasing the reserved time.
+      Safepay will process your payment. The studio checks every payment and
+      confirms the booking in Cal.com manually, so your confirmation email may
+      follow separately.
      </p>
     </section>
    )}
@@ -303,8 +311,9 @@ export default function ConsultationBooking({
    )}
 
    <p className="mt-3 text-center text-sm text-[#666]">
-    The consultation is confirmed and the calendar invitation is sent after payment is
-    verified.
+    Payment is collected first. The studio checks it in Safepay and confirms
+    your booking in Cal.com manually, then Cal.com emails your calendar
+    invitation and meeting details.
    </p>
   </aside>
  );
